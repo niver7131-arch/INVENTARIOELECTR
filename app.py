@@ -5,7 +5,7 @@ from datetime import date, datetime
 import os
 from dotenv import load_dotenv
 
-# ===== PARCHE PARA WERKZEUG (SOLUCIONA EL ERROR) =====
+# ===== PARCHE PARA WERKZEUG (SOLUCIONA ERROR DE IMPORTACIÓN) =====
 import werkzeug.urls
 if not hasattr(werkzeug.urls, 'url_decode'):
     werkzeug.urls.url_decode = werkzeug.urls.url_unquote_plus
@@ -31,13 +31,14 @@ else:
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# ===== CONFIGURACIÓN DEL POOL DE CONEXIONES (¡IMPORTANTE!) =====
+# ===== CONFIGURACIÓN DEL POOL DE CONEXIONES (OPTIMIZADA PARA RENDER) =====
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-    'pool_size': 10,           # Conexiones permanentes
-    'max_overflow': 20,        # Conexiones adicionales si hay demanda
-    'pool_recycle': 300,       # Reciclar conexiones cada 5 minutos
-    'pool_pre_ping': True,     # Verificar conexión antes de usarla
-    'pool_timeout': 30,        # Tiempo máximo de espera para conexión
+    'pool_size': 20,              # Conexiones permanentes (aumentado)
+    'max_overflow': 40,           # Conexiones adicionales si hay demanda (aumentado)
+    'pool_recycle': 300,          # Reciclar conexiones cada 5 minutos
+    'pool_pre_ping': True,        # Verificar conexión antes de usarla
+    'pool_timeout': 60,           # Tiempo máximo de espera para conexión (aumentado)
+    'echo_pool': False,           # Desactivar logs del pool para mejor rendimiento
 }
 
 # Inicializar db con app
@@ -50,6 +51,7 @@ from models import User, Equipo
 # ===== LIBERAR CONEXIONES AL FINAL DE CADA PETICIÓN =====
 @app.teardown_appcontext
 def shutdown_session(exception=None):
+    """Asegura que las conexiones se liberen correctamente"""
     db.session.remove()
 
 @login_manager.user_loader
@@ -183,6 +185,8 @@ def agregar_equipo():
             print(f"Error: {e}")
             flash(f'❌ Error al agregar el equipo: {str(e)}', 'danger')
             return render_template('agregar_equipo.html')
+        finally:
+            db.session.remove()  # Liberar conexión
     
     return render_template('agregar_equipo.html')
 
@@ -231,6 +235,8 @@ def editar_equipo(id):
             db.session.rollback()
             flash(f'❌ Error al actualizar el equipo: {str(e)}', 'danger')
             return render_template('editar_equipo.html', equipo=equipo)
+        finally:
+            db.session.remove()  # Liberar conexión
     
     return render_template('editar_equipo.html', equipo=equipo)
 
@@ -245,6 +251,8 @@ def eliminar_equipo(id):
     except Exception as e:
         db.session.rollback()
         flash(f'❌ Error al eliminar el equipo: {str(e)}', 'danger')
+    finally:
+        db.session.remove()  # Liberar conexión
     
     return redirect(url_for('inventario'))
 
@@ -259,7 +267,6 @@ def utility_processor():
 def test_db_connection():
     """Prueba la conexión a la base de datos"""
     try:
-        # Usar text() para consultas SQL en SQLAlchemy 2.0
         from sqlalchemy import text
         db.session.execute(text('SELECT 1'))
         print("✅ Conexión a PostgreSQL establecida correctamente")
