@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4><i class="bi bi-pencil"></i> Editar Equipo</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('editar_equipo', id=equipo.id) }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nombre" class="form-label">Nombre del Equipo *</label>
+                            <input type="text" class="form-control" id="nombre" name="nombre" value="{{ equipo.nombre }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="codigo" class="form-label">Código *</label>
+                            <input type="text" class="form-control" id="codigo" name="codigo" value="{{ equipo.codigo }}" required>
+                            <small class="text-muted">Código único del equipo</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="estado" class="form-label">Estado</label>
+                            <select class="form-select" id="estado" name="estado">
+                                <option value="Operativo" {% if equipo.estado == 'Operativo' %}selected{% endif %}>Operativo</option>
+                                <option value="En Reparación" {% if equipo.estado == 'En Reparación' %}selected{% endif %}>En Reparación</option>
+                                <option value="En Mantenimiento" {% if equipo.estado == 'En Mantenimiento' %}selected{% endif %}>En Mantenimiento</option>
+                                <option value="Fuera de Servicio" {% if equipo.estado == 'Fuera de Servicio' %}selected{% endif %}>Fuera de Servicio</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="ubicacion" class="form-label">Ubicación</label>
+                            <input type="text" class="form-control" id="ubicacion" name="ubicacion" value="{{ equipo.ubicacion or '' }}" placeholder="Ej: Piso 2, Sala 3">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="fecha_adquisicion" class="form-label">Fecha Adquisición</label>
+                            <input type="date" class="form-control" id="fecha_adquisicion" name="fecha_adquisicion" value="{{ equipo.fecha_adquisicion.strftime('%Y-%m-%d') if equipo.fecha_adquisicion else '' }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="ultimo_mantenimiento" class="form-label">Último Mantenimiento</label>
+                            <input type="date" class="form-control" id="ultimo_mantenimiento" name="ultimo_mantenimiento" value="{{ equipo.ultimo_mantenimiento.strftime('%Y-%m-%d') if equipo.ultimo_mantenimiento else '' }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="garantia" class="form-label">Garantía</label>
+                            <input type="date" class="form-control" id="garantia" name="garantia" value="{{ equipo.garantia.strftime('%Y-%m-%d') if equipo.garantia else '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="proveedor" class="form-label">Proveedor</label>
+                        <input type="text" class="form-control" id="proveedor" name="proveedor" value="{{ equipo.proveedor or '' }}" placeholder="Nombre del proveedor">
+                    </div>
+                    <div class="mb-3">
+                        <label for="observaciones" class="form-label">Observaciones</label>
+                        <textarea class="form-control" id="observaciones" name="observaciones" rows="3" placeholder="Observaciones adicionales...">{{ equipo.observaciones or '' }}</textarea>
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('inventario') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-save"></i> Actualizar Equipo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

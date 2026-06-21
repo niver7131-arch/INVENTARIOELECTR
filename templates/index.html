@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="jumbotron bg-success text-white p-5 rounded-3 shadow-lg mb-4">
+            <div class="text-center">
+                <h1 class="display-4">Sistema de Inventario de Electromedicina</h1>
+                <hr class="my-4 bg-light">
+                <p>Gestión eficiente de equipos médicos para una mejor atención en salud</p>
+                {% if not current_user.is_authenticated %}
+                <div class="mt-4">
+                    <a href="{{ url_for('login') }}" class="btn btn-light btn-lg">
+                        <i class="bi bi-box-arrow-in-right"></i> Iniciar Sesión
+                    </a>
+                    <a href="{{ url_for('registro') }}" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-person-plus"></i> Registrarse
+                    </a>
+                </div>
+                {% else %}
+                <div class="mt-4">
+                    <a href="{{ url_for('inventario') }}" class="btn btn-light btn-lg">
+                        <i class="bi bi-list-ul"></i> Ver Inventario
+                    </a>
+                    <a href="{{ url_for('agregar_equipo') }}" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-plus-circle"></i> Agregar Equipo
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card text-center h-100 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-list-ul text-success" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Inventario Completo</h5>
+                <p class="card-text">Gestión detallada de todos los equipos de electromedicina</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center h-100 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-search text-success" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Búsqueda Avanzada</h5>
+                <p class="card-text">Filtra y encuentra equipos rápidamente</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center h-100 shadow-sm">
+            <div class="card-body">
+                <i class="bi bi-shield-check text-success" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Control de Garantías</h5>
+                <p class="card-text">Monitoreo de garantías y mantenimientos</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

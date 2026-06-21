@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <h2 class="text-success">
+                    <i class="bi bi-list-ul"></i> Inventario de Equipos
+                </h2>
+                <div class="mt-2 mt-md-0">
+                    <a href="{{ url_for('agregar_equipo') }}" class="btn btn-success">
+                        <i class="bi bi-plus-circle"></i> Agregar Equipo
+                    </a>
+                    <button class="btn btn-outline-success" onclick="window.print()">
+                        <i class="bi bi-printer"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+            <hr class="border-success">
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="input-group">
+                <input type="text" class="form-control" id="searchInput" placeholder="Buscar equipo por nombre, código o ubicación...">
+                <button class="btn btn-success" type="button" onclick="filterTable()">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" id="filterStatus" onchange="filterTable()">
+                <option value="">Todos los estados</option>
+                <option value="Operativo">Operativo</option>
+                <option value="En Reparación">En Reparación</option>
+                <option value="En Mantenimiento">En Mantenimiento</option>
+                <option value="Fuera de Servicio">Fuera de Servicio</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped" id="inventoryTable">
+                    <thead class="table-success">
+                        <tr>
+                            <th>#</th>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Estado</th>
+                            <th>Ubicación</th>
+                            <th>Fecha Adquisición</th>
+                            <th>Proveedor</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if equipos %}
+                            {% for equipo in equipos %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><strong>{{ equipo.codigo }}</strong></td>
+                                <td>{{ equipo.nombre }}</td>
+                                <td>
+                                    <span class="status-badge status-{% if equipo.estado == 'Operativo' %}operativo{% elif equipo.estado == 'En Reparación' %}reparacion{% elif equipo.estado == 'En Mantenimiento' %}mantenimiento{% else %}fuera{% endif %}">
+                                        <i class="bi bi-{% if equipo.estado == 'Operativo' %}check-circle{% elif equipo.estado == 'En Reparación' %}tools{% elif equipo.estado == 'En Mantenimiento' %}gear{% else %}exclamation-triangle{% endif %}"></i>
+                                        {{ equipo.estado }}
+                                    </span>
+                                </td>
+                                <td><i class="bi bi-geo-alt"></i> {{ equipo.ubicacion or '-' }}</td>
+                                <td>{{ equipo.fecha_adquisicion.strftime('%d/%m/%Y') if equipo.fecha_adquisicion else '-' }}</td>
+                                <td>{{ equipo.proveedor or '-' }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('editar_equipo', id=equipo.id) }}" class="btn btn-outline-primary" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="{{ url_for('eliminar_equipo', id=equipo.id) }}" class="btn btn-outline-danger" title="Eliminar" onclick="return confirm('¿Estás seguro de eliminar este equipo?')">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mt-2">No hay equipos registrados en el inventario</p>
+                                    <a href="{{ url_for('agregar_equipo') }}" class="btn btn-success btn-sm">
+                                        <i class="bi bi-plus-circle"></i> Agregar primer equipo
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if equipos %}
+    <div class="row mt-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card text-white bg-success h-100">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-check-circle"></i> Total Equipos</h5>
+                    <h2 class="card-text">{{ equipos|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card text-white bg-info h-100">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-check-circle-fill"></i> Operativos</h5>
+                    <h2 class="card-text">{{ equipos|selectattr('estado', 'equalto', 'Operativo')|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card text-white bg-warning h-100">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-tools"></i> En Mantenimiento</h5>
+                    <h2 class="card-text">{{ equipos|selectattr('estado', 'in', ['En Reparación', 'En Mantenimiento'])|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card text-white bg-danger h-100">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-exclamation-triangle"></i> Fuera de Servicio</h5>
+                    <h2 class="card-text">{{ equipos|selectattr('estado', 'equalto', 'Fuera de Servicio')|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function filterTable() {
+        const searchInput = document.getElementById('searchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('filterStatus').value;
+        const rows = document.querySelectorAll('#inventoryTable tbody tr');
+        
+        rows.forEach(row => {
+            if (row.querySelector('.text-muted')) return;
+            
+            const text = row.textContent.toLowerCase();
+            const statusElement = row.querySelector('.status-badge');
+            const status = statusElement ? statusElement.textContent.trim() : '';
+            
+            const matchesSearch = text.includes(searchInput);
+            const matchesStatus = !statusFilter || status === statusFilter;
+            
+            row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    filterTable();
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
