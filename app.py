@@ -5,6 +5,12 @@ from datetime import date, datetime
 import os
 from dotenv import load_dotenv
 
+# ===== PARCHE PARA WERKZEUG (SOLUCIONA EL ERROR) =====
+import werkzeug.urls
+if not hasattr(werkzeug.urls, 'url_decode'):
+    werkzeug.urls.url_decode = werkzeug.urls.url_unquote_plus
+# ===== FIN PARCHE =====
+
 load_dotenv()
 
 # Inicializar extensión
@@ -13,24 +19,25 @@ from extensions import db, login_manager
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'tu-clave-secreta-aqui')
 
-# ===== CONFIGURACIÓN PARA POSTGRESQL =====
-# Obtener la URL de la base de datos desde .env
+# ===== CONFIGURACIÓN PARA POSTGRESQL (OPTIMIZADA PARA RENDER) =====
 DATABASE_URL = os.getenv('DATABASE_URL')
 
 if DATABASE_URL:
-    # Si estamos en producción (Render), usar PostgreSQL
     app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
     print("✅ Conectando a PostgreSQL en:", DATABASE_URL)
 else:
-    # Si no hay DATABASE_URL, usar SQLite (desarrollo local)
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///inventario.db'
     print("⚠️ Usando SQLite (no se encontró DATABASE_URL)")
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# ===== CONFIGURACIÓN DEL POOL DE CONEXIONES (¡IMPORTANTE!) =====
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-    'pool_size': 10,
-    'pool_recycle': 3600,
-    'pool_pre_ping': True,
+    'pool_size': 10,           # Conexiones permanentes
+    'max_overflow': 20,        # Conexiones adicionales si hay demanda
+    'pool_recycle': 300,       # Reciclar conexiones cada 5 minutos
+    'pool_pre_ping': True,     # Verificar conexión antes de usarla
+    'pool_timeout': 30,        # Tiempo máximo de espera para conexión
 }
 
 # Inicializar db con app
@@ -39,6 +46,11 @@ login_manager.init_app(app)
 
 # Importar modelos después de inicializar db
 from models import User, Equipo
+
+# ===== LIBERAR CONEXIONES AL FINAL DE CADA PETICIÓN =====
+@app.teardown_appcontext
+def shutdown_session(exception=None):
+    db.session.remove()
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -247,7 +259,9 @@ def utility_processor():
 def test_db_connection():
     """Prueba la conexión a la base de datos"""
     try:
-        db.session.execute('SELECT 1')
+        # Usar text() para consultas SQL en SQLAlchemy 2.0
+        from sqlalchemy import text
+        db.session.execute(text('SELECT 1'))
         print("✅ Conexión a PostgreSQL establecida correctamente")
         return True
     except Exception as e:
